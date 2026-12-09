@@ -67,11 +67,13 @@ int main(void) {
             case 3: {
                 printf("1 - Посмотреть время\n2 - Подождать\n3 - Лечь спать\n> ");
                 int t_choice;
+                
                 if (scanf("%d", &t_choice) == 1) {
                     if (t_choice == 1) printf("Текущее время: День %d, %02d:00\n", current_day, current_hour);
                     else if (t_choice == 2) skip_time(&current_day, &current_hour);
                     else if (t_choice == 3) sleep_and_restore(&current_day, &current_hour, hero);
                 }
+                
                 clear_stdin();
                 break;
             }
@@ -80,12 +82,14 @@ int main(void) {
                 if (!hero) { printf("Сначала создайте персонажа!\n"); break; }
                 printf("1 - Просмотр\n2 - Положить\n3 - Выбросить\n4 - Быстрый доступ\n> ");
                 int inv_choice;
+                
                 if (scanf("%d", &inv_choice) == 1) {
                     if (inv_choice == 1) view_inventory(hero, item_names);
                     else if (inv_choice == 2) place_item_in_the_slot(hero);
                     else if (inv_choice == 3) discard_item(hero);
                     else if (inv_choice == 4) quick_access(hero);
                 }
+                
                 clear_stdin();
                 break;
             }
