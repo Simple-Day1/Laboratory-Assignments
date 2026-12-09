@@ -5,7 +5,7 @@
 #include "view_inventory.h"
 #include "place_item_in_the_slot.h"
 #include "discard_item.h"
-#include "lovely_item.h"
+#include "quick_access.h"
 #include "ask_name.h"
 #include "utils.h"
 #include "load_items.h"
@@ -63,7 +63,7 @@ void start(void){
                 break;
 
             case '6':
-                lovely_item(inventory);
+                quick_access(inventory);
                 break;
 
             case '7':
