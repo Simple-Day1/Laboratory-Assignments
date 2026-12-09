@@ -1,0 +1,181 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#include <ctype.h>
+#include <stdbool.h>
+#include "map.h"
+#include "utils.h"
+#include "constants.h"
+
+Map* generate_floor(int depth) {
+    Map *m = (Map*)malloc(sizeof(Map));
+    if (!m) return NULL;
+
+    m->depth = depth;
+    m->width = rand() % (MAX_MAP_SIZE - MIN_MAP_SIZE + 1) + MIN_MAP_SIZE;
+    m->height = rand() % (MAX_MAP_SIZE - MIN_MAP_SIZE + 1) + MIN_MAP_SIZE;
+
+    m->tiles = malloc(m->height * sizeof(char*));
+    m->traps = malloc(m->height * sizeof(char*));
+
+    for (int i = 0; i < m->height; i++) {
+        m->tiles[i] = malloc(m->width * sizeof(char));
+        m->traps[i] = malloc(m->width * sizeof(char));
+        for (int j = 0; j < m->width; j++) {
+            if (i == 0 || i == m->height - 1 || j == 0 || j == m->width - 1) {
+                m->tiles[i][j] = '#'; m->traps[i][j] = '#';
+            } else {
+                int r = rand() % 100;
+                if (r < 20) m->tiles[i][j] = 'T';
+                else if (r < 35) m->tiles[i][j] = 'R';
+                else m->tiles[i][j] = '.';
+                m->traps[i][j] = (m->tiles[i][j] == '.' && (rand() % 100 < 10)) ? 't' : '.';
+                
+                if (m->tiles[i][j] == '.') {
+                    int ice = rand() % 100;
+                    if (ice < 15) m->tiles[i][j] = '~';
+                }
+            }
+        }
+    }
+
+    // Выход (U)
+    do {
+        m->exit_x = rand() % (m->width - 2) + 1;
+        m->exit_y = rand() % (m->height - 2) + 1;
+    } while (m->tiles[m->exit_y][m->exit_x] != '.');
+    m->tiles[m->exit_y][m->exit_x] = 'U';
+
+    // Спуск (D)
+    int dx, dy;
+    do {
+        dx = rand() % (m->width - 2) + 1;
+        dy = rand() % (m->height - 2) + 1;
+    } while (m->tiles[dy][dx] != '.' || (dx == m->exit_x && dy == m->exit_y));
+    m->tiles[dy][dx] = 'D';
+
+    return m;
+}
+
+void free_map(Map *m) {
+    if (!m) return;
+    if (m->tiles) {
+        for (int i = 0; i < m->height; i++) free(m->tiles[i]);
+        free(m->tiles);
+    }
+    if (m->traps) {
+        for (int i = 0; i < m->height; i++) free(m->traps[i]);
+        free(m->traps);
+    }
+    printf("Память структуры карты по адресу %p освобождена\n", (void*)m);
+    free(m);
+}
+
+void print_map(const Map *m, const Player *p) {
+    for (int i = 0; i < m->height; i++) {
+        for (int j = 0; j < m->width; j++) {
+            int dx = j - p->x, dy = i - p->y;
+            if (dx*dx + dy*dy <= FOG_RADIUS * FOG_RADIUS) {
+                if (i == p->y && j == p->x) printf("@");
+                else printf("%c", m->tiles[i][j]);
+            } else {
+                printf("?");
+            }
+        }
+        printf("\n");
+    }
+}
+
+void run_adventure(Player *p, int *day, int *hour) {
+    if (!p) { printf("Нет персонажа!\n"); return; }
+    if (p->stamina <= 0) { printf("Нет выносливости для похода!\n"); return; }
+    if (*hour == NIGHT_HOUR) { printf("Сейчас ночь, пора спать!\n"); return; }
+
+    srand((unsigned int)time(NULL));
+    Map *m = generate_floor(1);
+    if (!m) return;
+
+    bool emergency = false;
+    bool running = true;
+    
+    p->x = 1; p->y = 1;
+    while (m->tiles[p->y][p->x] == '#' || m->tiles[p->y][p->x] == 'T' || m->tiles[p->y][p->x] == 'R') {
+        p->x = rand() % (m->width - 2) + 1;
+        p->y = rand() % (m->height - 2) + 1;
+    }
+
+    while (running) {
+        clear_screen();
+        printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d | Время: %02d:00\n",
+               p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, m->depth, *hour);
+        print_map(m, p);
+        printf("W/A/S/D - идти, Q - выйти (найдите 'U')\n> ");
+
+        char cmd[10];
+        if (scanf("%9s", cmd) != 1) { clear_stdin(); break; }
+        char c = (char)tolower(cmd[0]);
+        if (c == 'q') {
+            printf("Вы прервали поход. Для выхода найдите 'U'!\n");
+            wait_for_enter();
+            continue;
+        }
+
+        int nx = p->x, ny = p->y;
+        if (c == 'w') ny--; else if (c == 's') ny++;
+        else if (c == 'a') nx--; else if (c == 'd') nx++;
+        else continue;
+
+        if (m->tiles[ny][nx] == '#' || m->tiles[ny][nx] == 'T' || m->tiles[ny][nx] == 'R') continue;
+
+        p->x = nx; p->y = ny;
+
+        if (p->profession != PROF_SCOUT || rand() % 2 != 0) {
+            p->stamina -= ADVENTURE_STEP_STAMINA;
+        }
+
+        if (p->stamina <= 0) {
+            p->stamina = 0;
+            emergency = true;
+            break;
+        }
+
+        if (p->x == m->exit_x && p->y == m->exit_y) {
+            printf("Вы успешно выбрались из подземелья!\n");
+            wait_for_enter();
+            running = false;
+            break;
+        }
+
+        if (m->tiles[p->y][p->x] == 'D') {
+            p->stamina -= ADVENTURE_FLOOR_STAMINA;
+            *hour += 1;
+            if (*hour >= HOURS_PER_DAY) { *hour = 0; *day += 1; }
+            
+            if (*hour == NIGHT_HOUR) { 
+                printf("Наступило 02:00! Вы падаете без сил.\n"); 
+                emergency = true; break; 
+            }
+
+            p->gold += BASE_GOLD_MULTIPLIER * m->depth;
+            printf("Спуск на этаж %d! (+%d золота)\n", m->depth + 1, BASE_GOLD_MULTIPLIER * m->depth);
+            wait_for_enter();
+
+            int current_depth = m->depth;
+            free_map(m);
+            m = generate_floor(current_depth + 1);
+            
+            p->x = 1; p->y = 1;
+            while (m->tiles[p->y][p->x] == '#' || m->tiles[p->y][p->x] == 'T' || m->tiles[p->y][p->x] == 'R') {
+                p->x = rand() % (m->width - 2) + 1;
+                p->y = rand() % (m->height - 2) + 1;
+            }
+        }
+    }
+
+    if (emergency) {
+        printf("Экстренная эвакуация! Вы теряете половину золота.\n");
+        p->gold /= 2;
+        wait_for_enter();
+    }
+    free_map(m);
+}

@@ -1,5 +1,6 @@
 #ifndef CONSTANTS_H
 #define CONSTANTS_H
+
 #define INVENTORY_SIZE 10
 #define MAX_ITEMS 10
 #define MAX_NAME_LEN 32
@@ -7,6 +8,7 @@
 #define INITIAL_DAY 1
 #define INITIAL_HOUR 8
 #define MAX_LINE_LEN 1024
+
 #define MIN_MAP_SIZE 5
 #define MAX_MAP_SIZE 30
 #define PERCENT 100
@@ -17,4 +19,11 @@
 #define FOG_RADIUS 4
 #define ICE_CHANCE_MIN 10
 #define ICE_CHANCE_MAX 20
+
+#define BASE_GOLD_MULTIPLIER 10
+#define ADVENTURE_STEP_STAMINA 1
+#define ADVENTURE_FLOOR_STAMINA 5
+#define SLEEP_HOUR 8
+#define NIGHT_HOUR 2
+
 #endif
