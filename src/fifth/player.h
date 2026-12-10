@@ -2,6 +2,7 @@
 #define PLAYER_H
 
 #include "constants.h"
+#include <stdint.h>
 
 
 typedef enum {
@@ -22,12 +23,11 @@ typedef struct {
     int max_hp;
     int stamina;
     int max_stamina;
-    int gold;
-    int x, y;
-    int inventory[INVENTORY_SIZE];
-
+    int gold; 
+    uint8_t x, y;
+    uint8_t inventory[INVENTORY_SIZE];
     Relic active_relic;
-    int has_relic;
+    bool has_relic;
 } Player;
 
 Player* create_player(Player *existing_player);
