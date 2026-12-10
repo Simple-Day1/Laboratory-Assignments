@@ -11,16 +11,21 @@ Map* generate_floor(int depth) {
     Map *m = (Map*)malloc(sizeof(Map));
     if (!m) return NULL;
 
-    m->depth = depth;
-    m->width = rand() % (MAX_MAP_SIZE - MIN_MAP_SIZE + 1) + MIN_MAP_SIZE;
-    m->height = rand() % (MAX_MAP_SIZE - MIN_MAP_SIZE + 1) + MIN_MAP_SIZE;
+    m->depth = (uint8_t)depth; 
+    
+    int w = rand() % (MAX_MAP_SIZE - MIN_MAP_SIZE + 1) + MIN_MAP_SIZE;
+    int h = rand() % (MAX_MAP_SIZE - MIN_MAP_SIZE + 1) + MIN_MAP_SIZE;
+    m->width = (uint8_t)w;
+    m->height = (uint8_t)h;
 
     m->tiles = malloc(m->height * sizeof(char*));
     m->traps = malloc(m->height * sizeof(char*));
+    if (!m->tiles || !m->traps) { }
 
     for (int i = 0; i < m->height; i++) {
         m->tiles[i] = malloc(m->width * sizeof(char));
         m->traps[i] = malloc(m->width * sizeof(char));
+        
         for (int j = 0; j < m->width; j++) {
             if (i == 0 || i == m->height - 1 || j == 0 || j == m->width - 1) {
                 m->tiles[i][j] = '#'; m->traps[i][j] = '#';
@@ -29,27 +34,42 @@ Map* generate_floor(int depth) {
                 if (r < 20) m->tiles[i][j] = 'T';
                 else if (r < 35) m->tiles[i][j] = 'R';
                 else m->tiles[i][j] = '.';
+                
                 m->traps[i][j] = (m->tiles[i][j] == '.' && (rand() % 100 < 10)) ? 't' : '.';
                 
                 if (m->tiles[i][j] == '.') {
-                    int ice = rand() % 100;
-                    if (ice < 15) m->tiles[i][j] = '~';
+                    if (rand() % 100 < 15) m->tiles[i][j] = '~';
                 }
             }
         }
     }
 
+    int attempts = 0;
     do {
-        m->exit_x = rand() % (m->width - 2) + 1;
-        m->exit_y = rand() % (m->height - 2) + 1;
-    } while (m->tiles[m->exit_y][m->exit_x] != '.');
+        m->exit_x = rand() % ((int)m->width - 2) + 1;
+        m->exit_y = rand() % ((int)m->height - 2) + 1;
+        attempts++;
+    } while (m->tiles[m->exit_y][m->exit_x] != '.' && attempts < 1000);
+    
+    if (m->tiles[m->exit_y][m->exit_x] != '.') {
+        m->exit_x = (int)m->width / 2;
+        m->exit_y = (int)m->height / 2;
+    }
     m->tiles[m->exit_y][m->exit_x] = 'U';
 
     int dx, dy;
+    attempts = 0;
     do {
-        dx = rand() % (m->width - 2) + 1;
-        dy = rand() % (m->height - 2) + 1;
-    } while (m->tiles[dy][dx] != '.' || (dx == m->exit_x && dy == m->exit_y));
+        dx = rand() % ((int)m->width - 2) + 1;
+        dy = rand() % ((int)m->height - 2) + 1;
+        attempts++;
+    } while ((m->tiles[dy][dx] != '.' || (dx == m->exit_x && dy == m->exit_y)) && attempts < 1000);
+    
+    if (m->tiles[dy][dx] != '.' || (dx == m->exit_x && dy == m->exit_y)) {
+        dx = m->exit_x + 1; 
+        dy = m->exit_y;
+        if (dx >= m->width - 1) dx = 1; 
+    }
     m->tiles[dy][dx] = 'D';
 
     return m;
@@ -174,7 +194,7 @@ void run_adventure(Player *p, int *day, int *hour) {
             
             wait_for_enter();
 
-            int current_depth = m->depth;
+            uint8_t current_depth = m->depth;
             free_map(m);
             m = generate_floor(current_depth + 1);
             
