@@ -39,14 +39,12 @@ Map* generate_floor(int depth) {
         }
     }
 
-    // Выход (U)
     do {
         m->exit_x = rand() % (m->width - 2) + 1;
         m->exit_y = rand() % (m->height - 2) + 1;
     } while (m->tiles[m->exit_y][m->exit_x] != '.');
     m->tiles[m->exit_y][m->exit_x] = 'U';
 
-    // Спуск (D)
     int dx, dy;
     do {
         dx = rand() % (m->width - 2) + 1;
@@ -106,8 +104,13 @@ void run_adventure(Player *p, int *day, int *hour) {
 
     while (running) {
         clear_screen();
+        
         printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d | Время: %02d:00\n",
                p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, m->depth, *hour);
+        if (p->has_relic) {
+            printf("Реликвия: %s\n", p->active_relic.name);
+        }
+        
         print_map(m, p);
         printf("W/A/S/D - идти, Q - выйти (найдите 'U')\n> ");
 
@@ -129,8 +132,12 @@ void run_adventure(Player *p, int *day, int *hour) {
 
         p->x = nx; p->y = ny;
 
-        if (p->profession != PROF_SCOUT || rand() % 2 != 0) {
-            p->stamina -= ADVENTURE_STEP_STAMINA;
+        p->stamina -= relic_step_stamina_cost(p);
+
+        int regen = relic_hp_per_step(p);
+        if (regen > 0 && p->hp < p->max_hp) {
+            p->hp += regen;
+            if (p->hp > p->max_hp) p->hp = p->max_hp;
         }
 
         if (p->stamina <= 0) {
@@ -147,7 +154,7 @@ void run_adventure(Player *p, int *day, int *hour) {
         }
 
         if (m->tiles[p->y][p->x] == 'D') {
-            p->stamina -= ADVENTURE_FLOOR_STAMINA;
+            p->stamina -= relic_floor_stamina_cost(p);
             *hour += 1;
             if (*hour >= HOURS_PER_DAY) { *hour = 0; *day += 1; }
             
@@ -156,8 +163,15 @@ void run_adventure(Player *p, int *day, int *hour) {
                 emergency = true; break; 
             }
 
-            p->gold += BASE_GOLD_MULTIPLIER * m->depth;
-            printf("Спуск на этаж %d! (+%d золота)\n", m->depth + 1, BASE_GOLD_MULTIPLIER * m->depth);
+            int gold_reward = BASE_GOLD_MULTIPLIER * m->depth * relic_floor_gold_multiplier(p);
+            p->gold += gold_reward;
+            printf("Спуск на этаж %d! (+%d золота)\n", m->depth + 1, gold_reward);
+            
+            if (rand() % 100 < 20) {
+                Relic found = create_random_relic();
+                give_or_sell_relic(p, found);
+            }
+            
             wait_for_enter();
 
             int current_depth = m->depth;
