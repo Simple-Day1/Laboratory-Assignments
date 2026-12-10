@@ -1,15 +1,16 @@
 #ifndef MAP_H
 #define MAP_H
 
+#include <stdint.h>
 #include "player.h"
 
 typedef struct {
     char **tiles;
     char **traps;
-    int width;
-    int height;
-    int depth;
-    int exit_x, exit_y;
+    uint8_t width;
+    uint8_t height;
+    uint8_t depth;
+    uint8_t exit_x, exit_y;
 } Map;
 
 Map* generate_floor(int depth);
