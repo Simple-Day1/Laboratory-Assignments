@@ -9,6 +9,7 @@ typedef struct {
     char **tiles;
     char **traps;
     Entity **entities;
+    int number_of_entities;
     uint8_t width;
     uint8_t height;
     uint8_t depth;
@@ -18,6 +19,7 @@ typedef struct {
 Map* generate_floor(int depth);
 void free_map(Map *m);
 void print_map(const Map *m, const Player *p);
+void change_action(char *last_action, size_t buffer_size, const char *new_action);
 void run_adventure(Player *p, int *day, int *hour);
 
 #endif
