@@ -140,6 +140,24 @@ void change_action(char *last_action, size_t buffer_size, const char *new_action
     snprintf(last_action, buffer_size, new_action);
 }
 
+void write_in_adventure_diary(Player *player, uint8_t depth, int current_day, int current_hour, int count_of_items, int count_of_defeated_monsters){
+    FILE *file = fopen("diary.txt", "a");
+    if (file == NULL) {
+        printf("Ошибка: не удалось открыть diary.txt для записи!\n");
+        return;
+    }
+    fprintf(file, "========================================\n");
+    fprintf(file, "Фермер: %s\n", player->name);
+    fprintf(file, "Время: День %d, %d:00\n", current_day, current_hour);
+
+    fprintf(file, "Этаж: %d\n", depth);
+    fprintf(file, "Количество добытых ресурсов: %d\n", count_of_items);
+    fprintf(file, "Количество побеждённых монстров: %d %d\n", count_of_defeated_monsters);
+    fprintf(file, "========================================\n\n");
+    fclose(file);
+    printf("Результат похода успешно записано в дневник (diary.txt)!\n");
+}
+
 void run_adventure(Player *p, int *day, int *hour) {
     if (!p) { printf("Нет персонажа!\n"); return; }
     if (p->stamina <= 0) { printf("Нет выносливости для похода!\n"); return; }
@@ -158,6 +176,8 @@ void run_adventure(Player *p, int *day, int *hour) {
     char last_action[100] = "Действий не было";
     int losted_hp = 0;
     int last_damage = 0;
+    int count_of_items = 0;
+    int count_of_defeated_monsters = 0;
     char last_received_item[100] = "Предметов не получено";
     const char *move_up_action = "Шаг вверх.";
     const char *move_down_action = "Шаг вниз.";
@@ -257,6 +277,7 @@ void run_adventure(Player *p, int *day, int *hour) {
                                     if (tile == 'R'){
                                         snprintf(last_received_item, sizeof(last_received_item), "Камень");
                                     }
+                                    count_of_items += 1;
                                     printf("Вы получили: %s!\n", item_names[target->drop_item_id]);
                                     break;
                                 }
@@ -300,6 +321,7 @@ void run_adventure(Player *p, int *day, int *hour) {
 
         if (p->x == m->exit_x && p->y == m->exit_y) {
             printf("Вы успешно выбрались из подземелья!\n");
+            write_in_adventure_diary(p, m->depth, *day, *hour, count_of_items, count_of_defeated_monsters);
             wait_for_enter();
             running = false;
             break;
@@ -311,8 +333,10 @@ void run_adventure(Player *p, int *day, int *hour) {
             if (*hour >= HOURS_PER_DAY) { *hour = 0; *day += 1; }
             
             if (*hour == NIGHT_HOUR) { 
+                write_in_adventure_diary(p, m->depth, *day, *hour, count_of_items, count_of_defeated_monsters);
                 printf("Наступило 02:00! Вы падаете без сил.\n"); 
-                emergency = true; break; 
+                emergency = true; 
+                break; 
             }
 
             int gold_reward = BASE_GOLD_MULTIPLIER * m->depth * relic_floor_gold_multiplier(p);
@@ -338,6 +362,7 @@ void run_adventure(Player *p, int *day, int *hour) {
     }
 
     if (emergency) {
+        write_in_adventure_diary(p, m->depth, *day, *hour, count_of_items, count_of_defeated_monsters);
         printf("Экстренная эвакуация! Вы теряете половину золота.\n");
         p->gold /= 2;
         wait_for_enter();
