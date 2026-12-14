@@ -6,9 +6,9 @@
 #include "map.h"
 #include "utils.h"
 #include "constants.h"
+#include "player.h"
 
 Map* generate_floor(int depth) {
-    int empty_entity_array_slot = 0;
     Map *m = (Map*)malloc(sizeof(Map));
     if (!m) return NULL;
 
@@ -21,8 +21,11 @@ Map* generate_floor(int depth) {
 
     m->tiles = malloc(m->height * sizeof(char*));
     m->traps = malloc(m->height * sizeof(char*));
-    m->entities = malloc((h * w) * sizeof(Entity));
-    if (!m->tiles || !m->traps || !m->entities) { }
+    
+    m->entities = malloc((h * w) * sizeof(Entity*)); 
+    m->number_of_entities = 0;
+
+    if (!m->tiles || !m->traps || !m->entities) { return NULL; }
 
     for (int i = 0; i < m->height; i++) {
         m->tiles[i] = malloc(m->width * sizeof(char));
@@ -32,18 +35,17 @@ Map* generate_floor(int depth) {
             if (i == 0 || i == m->height - 1 || j == 0 || j == m->width - 1) {
                 m->tiles[i][j] = '#'; 
                 m->traps[i][j] = '#';
-
             } else {
                 int r = rand() % 100;
                 if (r < 20){
                     m->tiles[i][j] = 'T';
-                    m->entities[empty_entity_array_slot] = create_entity(i, j, ENT_TREE, 1, 100, 100, 0, 5, false);
-                    empty_entity_array_slot++;
+                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_TREE, 1, 100, 100, 0, 5, true);
+                    m->number_of_entities++;
                 }
                 else if (r < 35){
                     m->tiles[i][j] = 'R';
-                    m->entities[empty_entity_array_slot] = create_entity(i, j, ENT_ROCK, 1, 100, 100, 0, 10, false);
-                    empty_entity_array_slot++;
+                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_ROCK, 1, 100, 100, 0, 10, true);
+                    m->number_of_entities++;
                 }
                 else m->tiles[i][j] = '.';
                 
@@ -97,6 +99,14 @@ void free_map(Map *m) {
         for (int i = 0; i < m->height; i++) free(m->traps[i]);
         free(m->traps);
     }
+    
+    if (m->entities) {
+        for (int i = 0; i < m->number_of_entities; i++) {
+            free(m->entities[i]); 
+        }
+        free(m->entities);
+    }
+    
     printf("Память структуры карты по адресу %p освобождена\n", (void*)m);
     free(m);
 }
@@ -116,6 +126,8 @@ void print_map(const Map *m, const Player *p) {
     }
 }
 
+
+
 void run_adventure(Player *p, int *day, int *hour) {
     if (!p) { printf("Нет персонажа!\n"); return; }
     if (p->stamina <= 0) { printf("Нет выносливости для похода!\n"); return; }
@@ -125,47 +137,116 @@ void run_adventure(Player *p, int *day, int *hour) {
     Map *m = generate_floor(1);
     if (!m) return;
 
+    char item_names[MAX_ITEMS][MAX_NAME_LEN];
+    load_items("items.txt", item_names);
+
+    char last_action[100] = "Действий не было.";
+
     bool emergency = false;
     bool running = true;
     
     p->x = 1; p->y = 1;
-    while (m->tiles[p->y][p->x] == '#' || m->tiles[p->y][p->x] == 'T' || m->tiles[p->y][p->x] == 'R') {
+    while (m->tiles[p->y][p->x] != '.') {
         p->x = rand() % (m->width - 2) + 1;
         p->y = rand() % (m->height - 2) + 1;
     }
 
     while (running) {
         clear_screen();
-        
         printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d | Время: %02d:00\n",
                p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, m->depth, *hour);
-        if (p->has_relic) {
-            printf("Реликвия: %s\n", p->active_relic.name);
-        }
+        if (p->has_relic) printf("Реликвия: %s\n", p->active_relic.name);
+        printf("%s\n", last_action);
         
         print_map(m, p);
-        printf("W/A/S/D - идти, Q - выйти (найдите 'U')\n> ");
+        printf("W/A/S/D - идти, Q - выйти\n> ");
 
         char cmd[10];
         if (scanf("%9s", cmd) != 1) { clear_stdin(); break; }
         char c = (char)tolower(cmd[0]);
+
         if (c == 'q') {
-            printf("Вы прервали поход. Для выхода найдите 'U'!\n");
+            printf("Для выхода найдите 'U'!\n");
             wait_for_enter();
             continue;
         }
 
         int nx = p->x, ny = p->y;
-        if (c == 'w') ny--; else if (c == 's') ny++;
-        else if (c == 'a') nx--; else if (c == 'd') nx++;
+        const char *move_up_action = "Шаг вверх.";
+        const char *move_down_action = "Шаг вниз.";
+        const char *move_left_action = "Шаг влево.";
+        const char *move_right_action = "Шаг вправо.";
+
+        if (c == 'w'){
+            ny--;
+        }
+        else if (c == 's'){
+            ny++;
+        }
+        else if (c == 'a'){
+            nx--;
+        }
+        else if (c == 'd'){
+            nx++;
+        }
         else continue;
 
-        if (m->tiles[ny][nx] == '#' || m->tiles[ny][nx] == 'T' || m->tiles[ny][nx] == 'R') continue;
+        char tile = m->tiles[ny][nx];
 
-        p->x = nx; p->y = ny;
+        if (tile == '#') {
+            printf("Там стена!\n");
+            wait_for_enter();
+            continue;
+        }
+
+        if (tile == 'T' || tile == 'R' || tile == 'M' || tile == '+') {
+            
+            Entity *target = NULL;
+            for (int i = 0; i < m->number_of_entities; i++) {
+                if (m->entities[i]->is_alive && m->entities[i]->x == nx && m->entities[i]->y == ny) {
+                    target = m->entities[i];
+                    break;
+                }
+            }
+
+            if (target != NULL) {
+                char choice;
+                printf("Тут '%c'. Взаимодействовать? (y/n): ", tile);
+                if (scanf(" %c", &choice) == 1 && (choice == 'y' || choice == 'Y')) {
+                    
+                    if (target->hp > 0) {
+                        attack(p, target);
+                        wait_for_enter();
+                    }
+                    
+                    if (target->hp <= 0) {
+                        target->is_alive = false;
+                        m->tiles[ny][nx] = '.'; 
+                        
+                        if (target->drop_item_id > 0) {
+                            for (int itm = 0; itm < INVENTORY_SIZE; itm++) {
+                                if (p->inventory[itm] == 0) {
+                                    p->inventory[itm] = target->drop_item_id;
+                                    printf("Вы получили: %s!\n", item_names[target->drop_item_id]);
+                                    break;
+                                }
+                            }
+                        }
+                        wait_for_enter();
+                    }
+                }
+                continue; 
+            } else {
+                printf("Ошибка: объект не найден в памяти.\n");
+                wait_for_enter();
+                continue;
+            }
+        }
+
+        p->x = nx;
+        p->y = ny;
 
         p->stamina -= relic_step_stamina_cost(p);
-
         int regen = relic_hp_per_step(p);
         if (regen > 0 && p->hp < p->max_hp) {
             p->hp += regen;
@@ -205,13 +286,12 @@ void run_adventure(Player *p, int *day, int *hour) {
             }
             
             wait_for_enter();
-
             uint8_t current_depth = m->depth;
             free_map(m);
             m = generate_floor(current_depth + 1);
             
             p->x = 1; p->y = 1;
-            while (m->tiles[p->y][p->x] == '#' || m->tiles[p->y][p->x] == 'T' || m->tiles[p->y][p->x] == 'R') {
+            while (m->tiles[p->y][p->x] != '.') {
                 p->x = rand() % (m->width - 2) + 1;
                 p->y = rand() % (m->height - 2) + 1;
             }
