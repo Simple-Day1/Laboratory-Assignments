@@ -126,7 +126,9 @@ void print_map(const Map *m, const Player *p) {
     }
 }
 
-
+void change_action(char *last_action, size_t buffer_size, const char *new_action){
+    snprintf(last_action, buffer_size, new_action);
+}
 
 void run_adventure(Player *p, int *day, int *hour) {
     if (!p) { printf("Нет персонажа!\n"); return; }
@@ -178,15 +180,19 @@ void run_adventure(Player *p, int *day, int *hour) {
         const char *move_right_action = "Шаг вправо.";
 
         if (c == 'w'){
+            change_action(last_action, sizeof(last_action), move_up_action);
             ny--;
         }
         else if (c == 's'){
+            change_action(last_action, sizeof(last_action), move_down_action);
             ny++;
         }
         else if (c == 'a'){
+            change_action(last_action, sizeof(last_action), move_left_action);
             nx--;
         }
         else if (c == 'd'){
+            change_action(last_action, sizeof(last_action), move_right_action);
             nx++;
         }
         else continue;
