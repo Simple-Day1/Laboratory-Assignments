@@ -3,6 +3,7 @@
 #include <time.h>
 #include <ctype.h>
 #include <stdbool.h>
+#include <string.h>
 #include "map.h"
 #include "utils.h"
 #include "constants.h"
@@ -112,6 +113,12 @@ void free_map(Map *m) {
 }
 
 void print_map(const Map *m, const Player *p) {
+    printf("\n");
+    char separator[m->width + 1];
+    memset(separator, '=', m->width);
+    separator[m->width] = '\0';
+    printf("%s\n", separator);
+
     for (int i = 0; i < m->height; i++) {
         for (int j = 0; j < m->width; j++) {
             int dx = j - p->x, dy = i - p->y;
@@ -124,6 +131,9 @@ void print_map(const Map *m, const Player *p) {
         }
         printf("\n");
     }
+
+    printf("%s\n", separator);
+    printf("\n");
 }
 
 void change_action(char *last_action, size_t buffer_size, const char *new_action){
@@ -142,10 +152,19 @@ void run_adventure(Player *p, int *day, int *hour) {
     char item_names[MAX_ITEMS][MAX_NAME_LEN];
     load_items("items.txt", item_names);
 
-    char last_action[100] = "Действий не было.";
-
     bool emergency = false;
     bool running = true;
+
+    char last_action[100] = "Действий не было";
+    int losted_hp = 0;
+    int last_damage = 0;
+    char last_received_item[100] = "Предметов не получено";
+    const char *move_up_action = "Шаг вверх.";
+    const char *move_down_action = "Шаг вниз.";
+    const char *move_left_action = "Шаг влево.";
+    const char *move_right_action = "Шаг вправо.";
+    const char *farm_tree_action = "Добыча дерева.";
+    const char *farm_rock_action = "Добыча камня.";
     
     p->x = 1; p->y = 1;
     while (m->tiles[p->y][p->x] != '.') {
@@ -158,7 +177,10 @@ void run_adventure(Player *p, int *day, int *hour) {
         printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d | Этаж: %d | Время: %02d:00\n",
                p->hp, p->max_hp, p->stamina, p->max_stamina, p->gold, m->depth, *hour);
         if (p->has_relic) printf("Реликвия: %s\n", p->active_relic.name);
-        printf("%s\n", last_action);
+        printf("Последнее действие: %s.\n", last_action);
+        printf("Нанесённый урон: %d.\n", last_damage);
+        printf("Потеряное HP: %d.\n", losted_hp);
+        printf("Последний полученый предмет: %s.\n", last_received_item);
         
         print_map(m, p);
         printf("W/A/S/D - идти, Q - выйти\n> ");
@@ -174,10 +196,6 @@ void run_adventure(Player *p, int *day, int *hour) {
         }
 
         int nx = p->x, ny = p->y;
-        const char *move_up_action = "Шаг вверх.";
-        const char *move_down_action = "Шаг вниз.";
-        const char *move_left_action = "Шаг влево.";
-        const char *move_right_action = "Шаг вправо.";
 
         if (c == 'w'){
             change_action(last_action, sizeof(last_action), move_up_action);
@@ -233,12 +251,27 @@ void run_adventure(Player *p, int *day, int *hour) {
                             for (int itm = 0; itm < INVENTORY_SIZE; itm++) {
                                 if (p->inventory[itm] == 0) {
                                     p->inventory[itm] = target->drop_item_id;
+                                    if (tile == 'T'){
+                                        snprintf(last_received_item, sizeof(last_received_item), "Дерево");
+                                    }
+                                    if (tile == 'R'){
+                                        snprintf(last_received_item, sizeof(last_received_item), "Камень");
+                                    }
                                     printf("Вы получили: %s!\n", item_names[target->drop_item_id]);
                                     break;
                                 }
                             }
                         }
                         wait_for_enter();
+                    }
+
+                    if (tile == 'T'){
+                        change_action(last_action, sizeof(last_action), farm_tree_action);
+                        last_damage = 2;
+                    }
+                    if (tile == 'R'){
+                        change_action(last_action, sizeof(last_action), farm_rock_action);
+                        last_damage = 2;
                     }
                 }
                 continue; 
