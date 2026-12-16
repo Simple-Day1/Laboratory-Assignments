@@ -45,7 +45,7 @@ Map* generate_floor(int depth) {
                 }
                 else if (r < 35){
                     m->tiles[i][j] = 'R';
-                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_ROCK, 1, 100, 100, 0, 10, true);
+                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_ROCK, 2, 100, 100, 0, 10, true);
                     m->number_of_entities++;
                 }
                 else m->tiles[i][j] = '.';
@@ -70,7 +70,12 @@ Map* generate_floor(int depth) {
         m->exit_x = (int)m->width / 2;
         m->exit_y = (int)m->height / 2;
     }
-    m->tiles[m->exit_y][m->exit_x] = 'U';
+    if (m->depth % 3 == 0){
+        m->tiles[m->exit_y][m->exit_x] = 'X';
+    }
+    else {
+        m->tiles[m->exit_y][m->exit_x] = 'U';
+    }
 
     int dx, dy;
     attempts = 0;
@@ -85,7 +90,25 @@ Map* generate_floor(int depth) {
         dy = m->exit_y;
         if (dx >= m->width - 1) dx = 1; 
     }
-    m->tiles[dy][dx] = 'D';
+
+        if (m->depth % 3 == 0){
+            m->tiles[dy][dx] = 'X';
+            
+            while (1) {
+                int boss_x = rand() % ((int)m->width - 2) + 1;
+                int boss_y = rand() % ((int)m->height - 2) + 1;
+
+                if (m->tiles[boss_y][boss_x] == '.') {
+                    m->tiles[boss_y][boss_x] = 'B';
+                    m->entities[m->number_of_entities] = create_entity(boss_x, boss_y, ENT_MONSTER, 9, 300, 300, 12, 15, true);
+                    m->number_of_entities++;
+                    break;
+                }
+            }
+        }
+        else {
+            m->tiles[dy][dx] = 'D';
+        }
 
     return m;
 }
@@ -173,18 +196,19 @@ void run_adventure(Player *p, int *day, int *hour) {
     bool emergency = false;
     bool running = true;
 
-    char last_action[100] = "Действий не было";
+    char last_action[100] = DEFAULT_LAST_ACTION;
     int losted_hp = 0;
     int last_damage = 0;
     int count_of_items = 0;
     int count_of_defeated_monsters = 0;
-    char last_received_item[100] = "Предметов не получено";
-    const char *move_up_action = "Шаг вверх.";
-    const char *move_down_action = "Шаг вниз.";
-    const char *move_left_action = "Шаг влево.";
-    const char *move_right_action = "Шаг вправо.";
-    const char *farm_tree_action = "Добыча дерева.";
-    const char *farm_rock_action = "Добыча камня.";
+    char last_received_item[100] = DEFAULT_LAST_RECEIVED_ITEM;
+    const char *move_up_action = MOVE_UP_ACTION;
+    const char *move_down_action = MOVE_DOWN_ACTION;
+    const char *move_left_action = MOVE_LEFT_ACTION;
+    const char *move_right_action = MOVE_RIGHT_ACTION;
+    const char *farm_tree_action = FARM_TREE_ACTION;
+    const char *farm_rock_action = FARM_ROCK_ACTION;
+    const char *attack_boss_action = ATTACK_BOSS_ACTION;
     
     p->x = 1; p->y = 1;
     while (m->tiles[p->y][p->x] != '.') {
@@ -243,8 +267,7 @@ void run_adventure(Player *p, int *day, int *hour) {
             continue;
         }
 
-        if (tile == 'T' || tile == 'R' || tile == 'M' || tile == '+') {
-            
+        if (tile == 'T' || tile == 'R' || tile == 'M' || tile == '+' || tile == 'B') {
             Entity *target = NULL;
             for (int i = 0; i < m->number_of_entities; i++) {
                 if (m->entities[i]->is_alive && m->entities[i]->x == nx && m->entities[i]->y == ny) {
@@ -277,6 +300,10 @@ void run_adventure(Player *p, int *day, int *hour) {
                                     if (tile == 'R'){
                                         snprintf(last_received_item, sizeof(last_received_item), "Камень");
                                     }
+                                    if (tile == 'B'){
+                                        p->gold += 100000;
+                                        snprintf(last_received_item, sizeof(last_received_item), "Алмаз");
+                                    }
                                     count_of_items += 1;
                                     printf("Вы получили: %s!\n", item_names[target->drop_item_id]);
                                     break;
@@ -292,6 +319,10 @@ void run_adventure(Player *p, int *day, int *hour) {
                     }
                     if (tile == 'R'){
                         change_action(last_action, sizeof(last_action), farm_rock_action);
+                        last_damage = 2;
+                    }
+                    if (tile == 'B'){
+                        change_action(last_action, sizeof(last_action), attack_boss_action);
                         last_damage = 2;
                     }
                 }
