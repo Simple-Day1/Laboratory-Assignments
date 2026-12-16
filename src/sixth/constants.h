@@ -29,12 +29,14 @@
 #define BASE_ATTACK 5
 #define BASE_DEFENCE 2
 
-#define LAST_RECEIVED_ITEM = "Предметов не получено"
-#define MOVE_UP_ACTION = "Шаг вверх."
-#define MOVE_DOWN_ACTION = "Шаг вниз."
-#define MOVE_LEFT_ACTION = "Шаг влево."
-#define MOVE_RIGHT_ACTION = "Шаг вправо."
-#define FARM_TREE_ACTION = "Добыча дерева."
-#define FARM_ROCK_ACTION = "Добыча камня."
+#define DEFAULT_LAST_ACTION "Действий не было"
+#define DEFAULT_LAST_RECEIVED_ITEM "Предметов не получено"
+#define MOVE_UP_ACTION "Шаг вверх."
+#define MOVE_DOWN_ACTION "Шаг вниз."
+#define MOVE_LEFT_ACTION "Шаг влево."
+#define MOVE_RIGHT_ACTION "Шаг вправо."
+#define FARM_TREE_ACTION "Добыча дерева."
+#define FARM_ROCK_ACTION "Добыча камня."
+#define ATTACK_BOSS_ACTION "Атака на босса."
 
 #endif
