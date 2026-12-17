@@ -14,6 +14,7 @@
 #include "write_in_diary.h"
 #include "decipher_old_records.h"
 #include "stats.h"
+#include "save.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -43,30 +44,40 @@ int main(void) {
         printf("7. Энциклопедия (Поиск статей)\n");
         printf("10. Отправиться в приключение\n");
         printf("11. Вывести статистику игрока\n");
+        printf("S. Сохранить состояние игры\n");
         printf("0. Выход\n");
         printf("Команда: ");
 
-        int choice;
-        if (scanf("%d", &choice) != 1) {
+        char cmd[10];
+        if (scanf("%9s", cmd) != 1) {
             clear_stdin();
             continue;
         }
 
-        switch (choice) {
-            case 0:
+        if (strcmp(cmd, "10") == 0) {
+            run_adventure(hero, &current_day, &current_hour);
+            continue;
+        }
+        if (strcmp(cmd, "11") == 0) {
+            print_stats(hero);
+            continue;
+        }
+
+        switch (cmd[0]) {
+            case '0':
                 if (hero) free_player(hero);
                 printf("Выход из программы.\n");
                 return 0;
 
-            case 1:
+            case '1':
                 hero = create_player(hero);
                 break;
 
-            case 2:
+            case '2':
                 print_player_card(hero, current_day, current_hour, item_names);
                 break;
 
-            case 3: {
+            case '3': {
                 printf("1 - Посмотреть время\n2 - Подождать\n3 - Лечь спать\n> ");
                 int t_choice;
                 if (scanf("%d", &t_choice) == 1) {
@@ -78,7 +89,7 @@ int main(void) {
                 break;
             }
 
-            case 4: {
+            case '4': {
                 if (!hero) { printf("Сначала создайте персонажа!\n"); break; }
                 printf("1 - Просмотр\n2 - Положить\n3 - Выбросить\n4 - Быстрый доступ\n> ");
                 int inv_choice;
@@ -92,24 +103,21 @@ int main(void) {
                 break;
             }
 
-            case 5:
+            case '5':
                 search(hero, item_names);
                 break;
 
-            case 6:
+            case '6':
                 write_diary(hero, current_day, current_hour, item_names);
                 break;
 
-            case 7:
+            case '7':
                 decipher_old_records();
                 break;
 
-            case 10:
-                run_adventure(hero, &current_day, &current_hour);
-                break;
-            
-            case 11:
-                print_stats(hero);
+            case 'S':
+            case 's':
+                save(hero, current_day, current_hour, item_names);
                 break;
 
             default:
