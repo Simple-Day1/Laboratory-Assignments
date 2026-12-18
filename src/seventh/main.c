@@ -47,10 +47,9 @@ int main(int argc, char *argv[]){
         printf("6. Запись в дневник\n");
         printf("7. Энциклопедия (Поиск статей)\n");
         printf("10. Отправиться в приключение\n");
-        printf("11. Вывести статистику игрока\n");
         printf("S. Сохранить состояние игры\n");
         printf("L. Загрузить состояние игры\n");
-        printf("P. Показать статистику игрока\n");
+        printf("P. Вывести статистику игрока\n");
         printf("0. Выход\n");
         printf("Команда: ");
 
@@ -62,10 +61,6 @@ int main(int argc, char *argv[]){
 
         if (strcmp(cmd, "10") == 0) {
             run_adventure(hero, &current_day, &current_hour);
-            continue;
-        }
-        if (strcmp(cmd, "11") == 0) {
-            print_stats(hero);
             continue;
         }
 
