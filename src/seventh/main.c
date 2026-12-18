@@ -15,6 +15,7 @@
 #include "decipher_old_records.h"
 #include "stats.h"
 #include "save.h"
+#include "load.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -45,6 +46,7 @@ int main(void) {
         printf("10. Отправиться в приключение\n");
         printf("11. Вывести статистику игрока\n");
         printf("S. Сохранить состояние игры\n");
+        printf("L. Загрузить состояние игры\n");
         printf("0. Выход\n");
         printf("Команда: ");
 
@@ -118,6 +120,11 @@ int main(void) {
             case 'S':
             case 's':
                 save(hero, current_day, current_hour, item_names);
+                break;
+
+            case 'L':
+            case 'l':
+                load(&hero, &current_day, &current_hour, item_names);
                 break;
 
             default:
