@@ -4,7 +4,7 @@
 
 void save(const Player *player, int current_day, int current_hour,  const char item_names[MAX_ITEMS][MAX_NAME_LEN]){
     if (!player) { printf("Нет персонажа!\n"); return; }
-    FILE *file = fopen("save.txt", "a");
+    FILE *file = fopen("save.txt", "w");
     if (file == NULL) {
         printf("Ошибка: не удалось открыть save.txt для записи!\n");
         return;
