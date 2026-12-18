@@ -208,7 +208,13 @@ void sleep_and_restore(int *current_day, int *current_hour, Player *p) {
     printf("Здоровье и выносливость полностью восстановлены.\n");
 }
 
-void attack(Player *player, Entity *entity){
-    entity->hp -= 10;
+int attack(Player *player, Entity *entity){
+    int dmg = player->attack - entity->defence;
+    if (dmg < 1) dmg = 1;
+
+    entity->hp -= dmg;
+    if (entity->hp < 0) entity->hp = 0;
+
     player->stamina -= 2;
+    return dmg;
 }
