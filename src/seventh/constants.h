@@ -26,7 +26,7 @@
 #define SLEEP_HOUR 8
 #define NIGHT_HOUR 2
 
-#define BASE_ATTACK 5
+#define BASE_ATTACK 15
 #define BASE_DEFENCE 2
 
 #define DEFAULT_LAST_ACTION "Действий не было"
