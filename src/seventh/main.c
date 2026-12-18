@@ -47,6 +47,7 @@ int main(void) {
         printf("11. Вывести статистику игрока\n");
         printf("S. Сохранить состояние игры\n");
         printf("L. Загрузить состояние игры\n");
+        printf("P. Показать статистику игрока\n");
         printf("0. Выход\n");
         printf("Команда: ");
 
@@ -125,6 +126,11 @@ int main(void) {
             case 'L':
             case 'l':
                 load(&hero, &current_day, &current_hour, item_names);
+                break;
+
+            case 'P':
+            case 'p':
+                print_stats(hero);
                 break;
 
             default:
