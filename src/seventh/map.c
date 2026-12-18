@@ -40,12 +40,12 @@ Map* generate_floor(int depth) {
                 int r = rand() % 100;
                 if (r < 20){
                     m->tiles[i][j] = 'T';
-                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_TREE, 1, 100, 100, 0, 5, true);
+                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_TREE, 1, 100, 100, 0, 0, true);
                     m->number_of_entities++;
                 }
                 else if (r < 35){
                     m->tiles[i][j] = 'R';
-                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_ROCK, 2, 100, 100, 0, 10, true);
+                    m->entities[m->number_of_entities] = create_entity(j, i, ENT_ROCK, 2, 100, 100, 0, 0, true);
                     m->number_of_entities++;
                 }
                 else m->tiles[i][j] = '.';
@@ -100,7 +100,7 @@ Map* generate_floor(int depth) {
 
                 if (m->tiles[boss_y][boss_x] == '.') {
                     m->tiles[boss_y][boss_x] = 'B';
-                    m->entities[m->number_of_entities] = create_entity(boss_x, boss_y, ENT_MONSTER, 9, 300, 300, 12, 15, true);
+                    m->entities[m->number_of_entities] = create_entity(boss_x, boss_y, ENT_MONSTER, 9, 300, 300, 12, 5, true);
                     m->number_of_entities++;
                     break;
                 }
@@ -175,13 +175,14 @@ void write_in_adventure_diary(Player *player, uint8_t depth, int current_day, in
 
     fprintf(file, "Этаж: %d\n", depth);
     fprintf(file, "Количество добытых ресурсов: %d\n", count_of_items);
-    fprintf(file, "Количество побеждённых монстров: %d %d\n", count_of_defeated_monsters);
+    fprintf(file, "Количество побеждённых монстров: %d\n", count_of_defeated_monsters);
     fprintf(file, "========================================\n\n");
     fclose(file);
     printf("Результат похода успешно записано в дневник (diary.txt)!\n");
 }
 
-void run_adventure(Player *p, int *day, int *hour) {
+void run_adventure(Player *p, int *day, int *hour)
+{
     if (!p) { printf("Нет персонажа!\n"); return; }
     if (p->stamina <= 0) { printf("Нет выносливости для похода!\n"); return; }
     if (*hour == NIGHT_HOUR) { printf("Сейчас ночь, пора спать!\n"); return; }
@@ -190,26 +191,33 @@ void run_adventure(Player *p, int *day, int *hour) {
     Map *m = generate_floor(1);
     if (!m) return;
 
+    if (p->player_stats.maximum_reached_floor < 1)
+        p->player_stats.maximum_reached_floor = 1;
+
     char item_names[MAX_ITEMS][MAX_NAME_LEN];
     load_items("items.txt", item_names);
 
     bool emergency = false;
     bool running = true;
 
+    time_t session_start = time(NULL);
+    time_t floor_start   = session_start;
+
     char last_action[100] = DEFAULT_LAST_ACTION;
-    int losted_hp = 0;
-    int last_damage = 0;
-    int count_of_items = 0;
-    int count_of_defeated_monsters = 0;
+    int  losted_hp = 0;
+    int  last_damage = 0;
+    int  count_of_items = 0;
+    int  count_of_defeated_monsters = 0;
     char last_received_item[100] = DEFAULT_LAST_RECEIVED_ITEM;
-    const char *move_up_action = MOVE_UP_ACTION;
-    const char *move_down_action = MOVE_DOWN_ACTION;
-    const char *move_left_action = MOVE_LEFT_ACTION;
+
+    const char *move_up_action    = MOVE_UP_ACTION;
+    const char *move_down_action  = MOVE_DOWN_ACTION;
+    const char *move_left_action  = MOVE_LEFT_ACTION;
     const char *move_right_action = MOVE_RIGHT_ACTION;
-    const char *farm_tree_action = FARM_TREE_ACTION;
-    const char *farm_rock_action = FARM_ROCK_ACTION;
+    const char *farm_tree_action  = FARM_TREE_ACTION;
+    const char *farm_rock_action  = FARM_ROCK_ACTION;
     const char *attack_boss_action = ATTACK_BOSS_ACTION;
-    
+
     p->x = 1; p->y = 1;
     while (m->tiles[p->y][p->x] != '.') {
         p->x = rand() % (m->width - 2) + 1;
@@ -225,7 +233,7 @@ void run_adventure(Player *p, int *day, int *hour) {
         printf("Нанесённый урон: %d.\n", last_damage);
         printf("Потеряное HP: %d.\n", losted_hp);
         printf("Последний полученый предмет: %s.\n", last_received_item);
-        
+
         print_map(m, p);
         printf("W/A/S/D - идти, Q - выйти\n> ");
 
@@ -240,24 +248,13 @@ void run_adventure(Player *p, int *day, int *hour) {
         }
 
         int nx = p->x, ny = p->y;
-
-        if (c == 'w'){
-            change_action(last_action, sizeof(last_action), move_up_action);
-            ny--;
-        }
-        else if (c == 's'){
-            change_action(last_action, sizeof(last_action), move_down_action);
-            ny++;
-        }
-        else if (c == 'a'){
-            change_action(last_action, sizeof(last_action), move_left_action);
-            nx--;
-        }
-        else if (c == 'd'){
-            change_action(last_action, sizeof(last_action), move_right_action);
-            nx++;
-        }
+        if      (c == 'w') { change_action(last_action, sizeof(last_action), move_up_action);    ny--; }
+        else if (c == 's') { change_action(last_action, sizeof(last_action), move_down_action);  ny++; }
+        else if (c == 'a') { change_action(last_action, sizeof(last_action), move_left_action);  nx--; }
+        else if (c == 'd') { change_action(last_action, sizeof(last_action), move_right_action); nx++; }
         else continue;
+
+        p->player_stats.number_of_steps += 1;
 
         char tile = m->tiles[ny][nx];
 
@@ -267,71 +264,123 @@ void run_adventure(Player *p, int *day, int *hour) {
             continue;
         }
 
-        if (tile == 'T' || tile == 'R' || tile == 'M' || tile == '+' || tile == 'B') {
+        if (tile == '+') {
+            char choice;
+            printf("Тут аптечка. Подобрать? (y/n): ");
+            if (scanf(" %c", &choice) == 1 && (choice == 'y' || choice == 'Y')) {
+                p->hp += 20;
+                if (p->hp > p->max_hp) p->hp = p->max_hp;
+
+                p->player_stats.number_of_collected_first_aid_kits += 1;
+                m->tiles[ny][nx] = '.';
+                for (int i = 0; i < m->number_of_entities; i++) {
+                    if (m->entities[i]->x == nx && m->entities[i]->y == ny) {
+                        m->entities[i]->is_alive = false;
+                        break;
+                    }
+                }
+                snprintf(last_received_item, sizeof(last_received_item), "Аптечка");
+                printf("HP восстановлено до %d/%d\n", p->hp, p->max_hp);
+                wait_for_enter();
+            }
+            continue;
+        }
+
+        if (tile == 'T' || tile == 'R' || tile == 'M' || tile == 'B') {
             Entity *target = NULL;
             for (int i = 0; i < m->number_of_entities; i++) {
-                if (m->entities[i]->is_alive && m->entities[i]->x == nx && m->entities[i]->y == ny) {
+                if (m->entities[i]->is_alive &&
+                    m->entities[i]->x == nx && m->entities[i]->y == ny) {
                     target = m->entities[i];
                     break;
                 }
             }
 
-            if (target != NULL) {
-                char choice;
-                printf("Тут '%c'. Взаимодействовать? (y/n): ", tile);
-                if (scanf(" %c", &choice) == 1 && (choice == 'y' || choice == 'Y')) {
-                    
-                    if (target->hp > 0) {
-                        attack(p, target);
-                        wait_for_enter();
-                    }
-                    
-                    if (target->hp <= 0) {
-                        target->is_alive = false;
-                        m->tiles[ny][nx] = '.'; 
-                        
-                        if (target->drop_item_id > 0) {
-                            for (int itm = 0; itm < INVENTORY_SIZE; itm++) {
-                                if (p->inventory[itm] == 0) {
-                                    p->inventory[itm] = target->drop_item_id;
-                                    if (tile == 'T'){
-                                        snprintf(last_received_item, sizeof(last_received_item), "Дерево");
-                                    }
-                                    if (tile == 'R'){
-                                        snprintf(last_received_item, sizeof(last_received_item), "Камень");
-                                    }
-                                    if (tile == 'B'){
-                                        p->gold += 100000;
-                                        snprintf(last_received_item, sizeof(last_received_item), "Алмаз");
-                                    }
-                                    count_of_items += 1;
-                                    printf("Вы получили: %s!\n", item_names[target->drop_item_id]);
-                                    break;
-                                }
-                            }
-                        }
-                        wait_for_enter();
-                    }
-
-                    if (tile == 'T'){
-                        change_action(last_action, sizeof(last_action), farm_tree_action);
-                        last_damage = 2;
-                    }
-                    if (tile == 'R'){
-                        change_action(last_action, sizeof(last_action), farm_rock_action);
-                        last_damage = 2;
-                    }
-                    if (tile == 'B'){
-                        change_action(last_action, sizeof(last_action), attack_boss_action);
-                        last_damage = 2;
-                    }
-                }
-                continue; 
-            } else {
+            if (!target) {
                 printf("Ошибка: объект не найден в памяти.\n");
                 wait_for_enter();
                 continue;
             }
+
+            char choice;
+            printf("Тут '%c'. Взаимодействовать? (y/n): ", tile);
+            if (scanf(" %c", &choice) == 1 && (choice == 'y' || choice == 'Y')) {
+
+                int dealt = attack(p, target);
+                last_damage = dealt;
+
+                if (dealt > p->player_stats.maximum_damage_dealt_in_a_single_hit)
+                    p->player_stats.maximum_damage_dealt_in_a_single_hit = dealt;
+
+                printf("Вы нанесли %d урона. У цели осталось HP: %d\n",
+                       dealt, target->hp);
+
+                if (tile == 'T') change_action(last_action, sizeof(last_action), farm_tree_action);
+                if (tile == 'R') change_action(last_action, sizeof(last_action), farm_rock_action);
+                if (tile == 'M' || tile == 'B')
+                    change_action(last_action, sizeof(last_action), attack_boss_action);
+
+                if (target->hp <= 0) {
+                    target->is_alive = false;
+                    m->tiles[ny][nx] = '.';
+
+                    if (tile == 'T' || tile == 'R') {
+                        if (target->drop_item_id > 0) {
+                            for (int itm = 0; itm < INVENTORY_SIZE; itm++) {
+                                if (p->inventory[itm] == 0) {
+                                    p->inventory[itm] = target->drop_item_id;
+                                    break;
+                                }
+                            }
+                        }
+                        p->player_stats.quantity_of_extracted_resources += 1;
+                        count_of_items += 1;
+
+                        if (tile == 'T')
+                            snprintf(last_received_item, sizeof(last_received_item), "Дерево");
+                        else
+                            snprintf(last_received_item, sizeof(last_received_item), "Камень");
+
+                        printf("Вы получили: %s!\n", item_names[target->drop_item_id]);
+                    }
+                    else{
+                        p->player_stats.number_of_defeated_opponents += 1;
+                        count_of_defeated_monsters += 1;
+
+                        if (tile == 'B') {
+                            p->gold += 100000;
+                            snprintf(last_received_item, sizeof(last_received_item), "Алмаз");
+                            printf("Босс побеждён! +100000 золота\n");
+                        } else {
+                            p->gold += 50;
+                            snprintf(last_received_item, sizeof(last_received_item), "Победа");
+                            printf("Монстр побеждён! +50 золота\n");
+                        }
+                    }
+                }
+                else if (tile == 'M' || tile == 'B') {
+                    int dmg = target->attack - p->defence;
+                    if (dmg < 1) dmg = 1;
+
+                    p->hp -= dmg;
+                    losted_hp = dmg;
+
+                    if (dmg > p->player_stats.maximum_damage_received_in_a_single_hit)
+                        p->player_stats.maximum_damage_received_in_a_single_hit = dmg;
+
+                    printf("Противник контратакует! Урон: %d\n", dmg);
+
+                    if (p->hp <= 0) {
+                        p->hp = 0;
+                        emergency = true;
+                        wait_for_enter();
+                        break;
+                    }
+                }
+
+                wait_for_enter();
+            }
+            continue;
         }
 
         p->x = nx;
@@ -351,39 +400,54 @@ void run_adventure(Player *p, int *day, int *hour) {
         }
 
         if (p->x == m->exit_x && p->y == m->exit_y) {
+            write_in_adventure_diary(p, m->depth, *day, *hour,
+                                     count_of_items, count_of_defeated_monsters);
             printf("Вы успешно выбрались из подземелья!\n");
-            write_in_adventure_diary(p, m->depth, *day, *hour, count_of_items, count_of_defeated_monsters);
             wait_for_enter();
             running = false;
             break;
         }
 
         if (m->tiles[p->y][p->x] == 'D') {
+
+            time_t floor_end = time(NULL);
+            int floor_time = (int)(floor_end - floor_start);
+            if (p->player_stats.minimum_real_time_spent_completing_a_level == 0 ||
+                floor_time < p->player_stats.minimum_real_time_spent_completing_a_level) {
+                p->player_stats.minimum_real_time_spent_completing_a_level = floor_time;
+            }
+
             p->stamina -= relic_floor_stamina_cost(p);
             *hour += 1;
             if (*hour >= HOURS_PER_DAY) { *hour = 0; *day += 1; }
-            
-            if (*hour == NIGHT_HOUR) { 
-                write_in_adventure_diary(p, m->depth, *day, *hour, count_of_items, count_of_defeated_monsters);
-                printf("Наступило 02:00! Вы падаете без сил.\n"); 
-                emergency = true; 
-                break; 
+
+            if (*hour == NIGHT_HOUR) {
+                write_in_adventure_diary(p, m->depth, *day, *hour,
+                                         count_of_items, count_of_defeated_monsters);
+                printf("Наступило 02:00! Вы падаете без сил.\n");
+                emergency = true;
+                break;
             }
 
             int gold_reward = BASE_GOLD_MULTIPLIER * m->depth * relic_floor_gold_multiplier(p);
             p->gold += gold_reward;
             printf("Спуск на этаж %d! (+%d золота)\n", m->depth + 1, gold_reward);
-            
+
             if (rand() % 100 < 20) {
                 Relic found = create_random_relic();
                 give_or_sell_relic(p, found);
             }
-            
             wait_for_enter();
+
             uint8_t current_depth = m->depth;
             free_map(m);
             m = generate_floor(current_depth + 1);
-            
+
+            if (m->depth > p->player_stats.maximum_reached_floor)
+                p->player_stats.maximum_reached_floor = m->depth;
+
+            floor_start = time(NULL);  
+
             p->x = 1; p->y = 1;
             while (m->tiles[p->y][p->x] != '.') {
                 p->x = rand() % (m->width - 2) + 1;
@@ -393,10 +457,16 @@ void run_adventure(Player *p, int *day, int *hour) {
     }
 
     if (emergency) {
-        write_in_adventure_diary(p, m->depth, *day, *hour, count_of_items, count_of_defeated_monsters);
+        write_in_adventure_diary(p, m->depth, *day, *hour,
+                                 count_of_items, count_of_defeated_monsters);
         printf("Экстренная эвакуация! Вы теряете половину золота.\n");
         p->gold /= 2;
         wait_for_enter();
     }
+
+    time_t session_end = time(NULL);
+    p->player_stats.total_real_time_spent_playing_as_this_character +=
+        (int)(session_end - session_start);
+
     free_map(m);
 }
