@@ -5,12 +5,12 @@
 #include "constants.h"
 #include "utils.h"
 
-void load(Player **hero, int *current_day, int *current_hour,
+void load(const char *path, Player **hero, int *current_day, int *current_hour,
           const char item_names[MAX_ITEMS][MAX_NAME_LEN])
 {
-    FILE *file = fopen("save.txt", "r");
+    FILE *file = fopen(path, "r");
     if (!file) {
-        printf("Файл сохранения save.txt не найден!\n");
+        printf("Файл сохранения %s не найден!\n", path);
         return;
     }
 
