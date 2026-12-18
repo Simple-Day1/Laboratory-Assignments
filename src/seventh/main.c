@@ -21,18 +21,21 @@
 #include <windows.h>
 #endif
 
-int main(void) {
-#ifdef _WIN32
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
-#endif
+int main(int argc, char *argv[]){
+    #ifdef _WIN32
+        SetConsoleOutputCP(CP_UTF8);
+        SetConsoleCP(CP_UTF8);
+    #endif
 
     Player *hero = NULL;
     int current_day = INITIAL_DAY;
     int current_hour = INITIAL_HOUR;
     char item_names[MAX_ITEMS][MAX_NAME_LEN];
-    
     load_items("items.txt", item_names);
+
+    if (argc > 1){
+        load(argv[1], &hero, &current_day, &current_hour, item_names);
+    }
 
     while (true) {
         printf("\n=== ВЕСЁЛЫЙ ФЕРМЕР ===\n");
@@ -125,7 +128,7 @@ int main(void) {
 
             case 'L':
             case 'l':
-                load(&hero, &current_day, &current_hour, item_names);
+                load(SAVE_PATH, &hero, &current_day, &current_hour, item_names);
                 break;
 
             case 'P':
