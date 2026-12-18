@@ -50,6 +50,6 @@ int relic_step_stamina_cost(const Player *p);
 int relic_floor_stamina_cost(const Player *p);
 int relic_floor_gold_multiplier(const Player *p);
 int relic_hp_per_step(const Player *p);
-void attack(Player *player, Entity *entity);
+int attack(Player *player, Entity *entity);
 
 #endif
