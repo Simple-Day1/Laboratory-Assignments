@@ -14,7 +14,6 @@
 #include "domain/load.h"
 #include "domain/map.h"
 
-/* ---------- поиск ---------- */
 static const char* find_case_insensitive(const char *haystack, const char *needle)
 {
     if (!*needle) return haystack;
